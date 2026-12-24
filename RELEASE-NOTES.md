@@ -42,6 +42,7 @@ END TEMPLATE-->
 * `replay_load` opens the FileDialogManager if no args are supplied.
 * Replays now have their own compression level cvar, `replay.compress_level` (default 9) instead of using `net.pvs_compress_level` (default 3).
 * `MarkupNode` is now lazy-loaded and only allocates the attributes dictionary when accessed. To avoid the allocation use `node.TryGetAttribute`.
+* Added optional indirect lighting using radiance cascades, enabled with the `light.radiance_cascades` cvar. `light.radiance_cascades_bounce` and `light.radiance_cascades_scatter` control its strength.
 
 ### Bugfixes
 

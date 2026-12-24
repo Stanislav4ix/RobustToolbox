@@ -1,0 +1,17 @@
+preset raw;
+
+uniform highp vec4 ambientColor;
+
+varying highp vec2 pos;
+
+void vertex()
+{
+    pos = VERTEX;
+    VERTEX = VERTEX * 2.0 - 1.0;
+}
+
+void fragment()
+{
+    // Ambient light is applied everywhere already, bouncing it would only brighten the whole screen.
+    COLOR = vec4(max(zTexture(pos).rgb - ambientColor.rgb, vec3(0.0)), 0.0);
+}

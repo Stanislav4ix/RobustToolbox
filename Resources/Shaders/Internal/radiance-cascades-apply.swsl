@@ -1,0 +1,26 @@
+preset raw;
+
+uniform highp vec2 sceneSize;
+uniform highp vec2 cascadeSize;
+uniform highp vec2 probeCount;
+uniform highp float probeSpacing;
+
+varying highp vec2 pos;
+
+void vertex()
+{
+    pos = VERTEX;
+    VERTEX = VERTEX * 2.0 - 1.0;
+}
+
+void fragment()
+{
+    highp vec2 probe = clamp(pos * sceneSize / probeSpacing, vec2(0.5), probeCount - 0.5);
+
+    highp vec4 sum = zTexture(probe / cascadeSize);
+    sum += zTexture((probe + vec2(probeCount.x, 0.0)) / cascadeSize);
+    sum += zTexture((probe + vec2(0.0, probeCount.y)) / cascadeSize);
+    sum += zTexture((probe + probeCount) / cascadeSize);
+
+    COLOR = vec4(sum.rgb / max(sum.a, 0.001), 1.0);
+}

@@ -1053,6 +1053,24 @@ namespace Robust.Shared
         public static readonly CVarDef<float> LightBlurFactor =
             CVarDef.Create("light.blur_factor", 0.001f, CVar.CLIENTONLY | CVar.ARCHIVE);
 
+        /// <summary>
+        /// Adds indirect light using radiance cascades. Needs float framebuffer support and is heavy on the GPU.
+        /// </summary>
+        public static readonly CVarDef<bool> LightRadianceCascades =
+            CVarDef.Create("light.radiance_cascades", false, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Fraction of light reflected by occluders under <c>light.radiance_cascades</c>.
+        /// </summary>
+        public static readonly CVarDef<float> LightRadianceCascadesBounce =
+            CVarDef.Create("light.radiance_cascades_bounce", 0.6f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+        /// <summary>
+        /// Fraction of light scattered by each tile of lit floor under <c>light.radiance_cascades</c>.
+        /// </summary>
+        public static readonly CVarDef<float> LightRadianceCascadesScatter =
+            CVarDef.Create("light.radiance_cascades_scatter", 0.04f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
         /*
          * Lookup
          */
