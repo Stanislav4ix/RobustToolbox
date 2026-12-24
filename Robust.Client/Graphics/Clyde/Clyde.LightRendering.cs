@@ -124,6 +124,8 @@ namespace Robust.Client.Graphics.Clyde
         {
             _cfg.OnValueChanged(CVars.MaxLightRadius, val => { _maxLightRadius = val;}, true);
 
+            InitRadianceCascades();
+
             // Other...
             LoadLightingShaders();
 
@@ -234,6 +236,10 @@ namespace Robust.Client.Graphics.Clyde
             _wallBleedBlurShaderHandle = LoadShaderHandle("/Shaders/Internal/wall-bleed-blur.swsl");
             _lightBlurShaderHandle = LoadShaderHandle("/Shaders/Internal/light-blur.swsl");
             _mergeWallLayerShaderHandle = LoadShaderHandle("/Shaders/Internal/wall-merge.swsl");
+            _radianceSceneShaderHandle = LoadShaderHandle("/Shaders/Internal/radiance-cascades-scene.swsl");
+            _radianceOccluderShaderHandle = LoadShaderHandle("/Shaders/Internal/radiance-cascades-occluder.swsl");
+            _radianceCascadeShaderHandle = LoadShaderHandle("/Shaders/Internal/radiance-cascades.swsl");
+            _radianceApplyShaderHandle = LoadShaderHandle("/Shaders/Internal/radiance-cascades-apply.swsl");
         }
 
         private void DrawFov(Viewport viewport, IEye eye)
@@ -559,6 +565,8 @@ namespace Robust.Client.Graphics.Clyde
                     _drawQuad(-offset, offset, matrix, lightShader);
                 }
             }
+
+            DrawRadianceCascades(viewport, eye, clearColor);
 
             ResetBlendFunc();
             IsStencilling = false;

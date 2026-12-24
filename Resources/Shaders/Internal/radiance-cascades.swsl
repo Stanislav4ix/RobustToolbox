@@ -1,0 +1,98 @@
+preset raw;
+
+// Every direction owns a block of probeCount texels, so the cascade above can be interpolated in hardware.
+// RGB is premultiplied by A, which is 0 for probes inside occluders to keep them out of the interpolation.
+
+const highp float TAU = 6.28318530718;
+// Must match RadianceCascadesMaxSteps in Clyde.RadianceCascades.cs.
+const highp int MAX_STEPS = 128;
+
+// TEXTURE: RGB is direct light, A is occluder coverage.
+uniform sampler2D upperCascade;
+uniform highp vec2 sceneSize;
+uniform highp vec2 cascadeSize;
+uniform highp vec2 probeCount;
+uniform highp float probeSpacing;
+uniform highp float directionGrid;
+uniform highp float rayStart;
+uniform highp float rayStride;
+uniform highp float raySteps;
+uniform highp float hasUpper;
+uniform highp float bounce;
+uniform highp float scatter;
+
+void vertex()
+{
+    VERTEX = VERTEX * 2.0 - 1.0;
+}
+
+highp vec3 sampleUpper(highp vec2 origin, highp float direction)
+{
+    highp vec2 count = probeCount * 0.5;
+    highp float grid = directionGrid * 2.0;
+    highp vec2 probe = clamp(origin / (probeSpacing * 2.0), vec2(0.5), count - 0.5);
+    highp vec3 sum = vec3(0.0);
+
+    for (int i = 0; i < 4; i++)
+    {
+        highp float child = direction * 4.0 + float(i);
+        highp float row = floor((child + 0.5) / grid);
+        highp vec2 block = vec2(child - row * grid, row);
+        highp vec4 value = texture2D(upperCascade, (block * count + probe) / cascadeSize);
+        sum += value.rgb / max(value.a, 0.001);
+    }
+
+    return sum * 0.25;
+}
+
+void fragment()
+{
+    highp vec2 pixel = floor(FRAGCOORD.xy);
+    highp vec2 block = floor((pixel + 0.5) / probeCount);
+    highp vec2 origin = (pixel - block * probeCount + 0.5) * probeSpacing;
+
+    highp float valid = 1.0 - step(0.5, zTexture(origin / sceneSize).a);
+    highp vec3 radiance = vec3(0.0);
+
+    if (valid > 0.5)
+    {
+        highp float direction = block.x + block.y * directionGrid;
+        highp float angle = TAU * (direction + 0.5) / (directionGrid * directionGrid);
+        highp vec2 rayDir = vec2(cos(angle), sin(angle));
+
+        highp float dist = rayStart - rayStride * 0.5;
+        highp vec3 lastLight = zTexture((origin + rayDir * max(dist, 0.0)) / sceneSize).rgb;
+        highp float visible = 1.0;
+
+        for (int i = 0; i < MAX_STEPS; i++)
+        {
+            if (float(i) >= raySteps)
+                break;
+
+            dist += rayStride;
+            highp vec2 uv = (origin + rayDir * dist) / sceneSize;
+            if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0)
+            {
+                visible = 0.0;
+                break;
+            }
+
+            highp vec4 scene = zTexture(uv);
+            if (scene.a > 0.5)
+            {
+                // Occluders are unlit at this point, so light next to the surface stands in for light on it.
+                radiance += lastLight * bounce;
+                visible = 0.0;
+                break;
+            }
+
+            radiance += scene.rgb * scatter * rayStride;
+            lastLight = scene.rgb;
+        }
+
+        if (visible > 0.5 && hasUpper > 0.5)
+            radiance += sampleUpper(origin, direction);
+    }
+
+    COLOR = vec4(radiance * valid, valid);
+}

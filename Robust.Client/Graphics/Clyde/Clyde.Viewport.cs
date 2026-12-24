@@ -125,6 +125,11 @@ namespace Robust.Client.Graphics.Clyde
             public RenderTexture WallBleedIntermediateRenderTarget1 = default!;
             public RenderTexture WallBleedIntermediateRenderTarget2 = default!;
 
+            // Only allocated while radiance cascades are enabled.
+            public RenderTexture? RadianceSceneTarget;
+            public RenderTexture? RadianceCascadeTarget1;
+            public RenderTexture? RadianceCascadeTarget2;
+
             public string? Name { get; }
 
             public Viewport(long id, ClydeHandle handle, string? name, Clyde clyde)
@@ -225,8 +230,19 @@ namespace Robust.Client.Graphics.Clyde
                 WallMaskRenderTarget.Dispose();
                 WallBleedIntermediateRenderTarget1.Dispose();
                 WallBleedIntermediateRenderTarget2.Dispose();
+                DisposeRadianceCascades();
 
                 _clyde.DisposeViewport(DisposeData(referenceSelf: false), Name);
+            }
+
+            public void DisposeRadianceCascades()
+            {
+                RadianceSceneTarget?.Dispose();
+                RadianceCascadeTarget1?.Dispose();
+                RadianceCascadeTarget2?.Dispose();
+                RadianceSceneTarget = null;
+                RadianceCascadeTarget1 = null;
+                RadianceCascadeTarget2 = null;
             }
 
             private ViewportDisposeData DisposeData(bool referenceSelf)
